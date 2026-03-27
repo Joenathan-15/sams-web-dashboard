@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@layer components {
+    .link-active {
+        @apply bg-rose-500 text-white;
+    }
+}
+
+ @plugin "daisyui" {
+   themes: light --default;
+ }

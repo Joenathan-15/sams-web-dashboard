@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->date('week_start');
             $table->date('week_end');
+            $table->integer('excessive_salary')->default(0);
             $table->integer('total_hours')->default(0);
             $table->integer('overtime_hours')->default(0);
             $table->timestamps();

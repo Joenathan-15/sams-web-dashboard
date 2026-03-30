@@ -25,6 +25,7 @@ new class extends Component
     public $fistAidUsage = 0;
     public $estimatedSalary = 0;
     public $totalOvertimeHours = 0;
+    public $excessiveSalary = 0;
 
     protected function rules(){
         return[
@@ -98,6 +99,11 @@ new class extends Component
         }
         // still considering
         $this->estimatedSalary = ($this->totalWorkingHours * Auth::user()->employee->grade->rate_per_hour) + Auth::user()->employee->grade->allowance + ($this->totalOvertimeHours * Auth::user()->employee->grade->overtime_rate_per_hour);
+        // Sisa Gaji Max 200.000
+        if($this->estimatedSalary > 200000){
+            $this->excessiveSalary = $this->estimatedSalary - 200000;
+            $this->estimatedSalary = 200000;
+        }
     }
 
     public function fetchDailyAttandance(){
@@ -148,6 +154,15 @@ new class extends Component
         $attendance->save();
         $this->resetInput();
         $this->fetchDailyAttandance();
+        $weeklyAttandance = WeeklyAttandance::find($this->weeklyAttandance->id);
+        if(!$weeklyAttandance){
+            $this->addError("date", "Periode mingguan tidak ditemukan");
+            return;
+            }
+        $weeklyAttandance->total_hours = $this->totalWorkingHours;
+        $weeklyAttandance->overtime_hours = $this->totalOvertimeHours;
+        $weeklyAttandance->excessive_salary = $this->excessiveSalary;
+        $weeklyAttandance->save();
         $this->dispatch('attendance-saved');
     }
 
@@ -194,6 +209,15 @@ new class extends Component
         $attendance->save();
         $this->resetInput();
         $this->fetchDailyAttandance();
+        $weeklyAttandance = WeeklyAttandance::find($this->weeklyAttandance->id);
+        if(!$weeklyAttandance){
+            $this->addError("date", "Periode mingguan tidak ditemukan");
+            return;
+        }
+        $weeklyAttandance->total_hours = $this->totalWorkingHours;
+        $weeklyAttandance->overtime_hours = $this->totalOvertimeHours;
+        $weeklyAttandance->excessive_salary = $this->excessiveSalary;
+        $weeklyAttandance->save();
         $this->dispatch('attendance-saved');
     }
 };
@@ -217,7 +241,7 @@ new class extends Component
         <div class="w-1/5 bg-white rounded-lg p-4 shadow">
             {{-- TODO:Not working yet --}}
             <h2 class="text-xl font-semibold">Sisa Gaji</h2>
-            <p>93.765</p>
+            <p>${{ number_format($this->excessiveSalary, 0, ',', '.') }}</p>
         </div>
         <div class="w-1/5 bg-white rounded-lg p-4 shadow">
             <h2 class="text-xl font-semibold">Estimasi Gaji</h2>
@@ -257,6 +281,7 @@ new class extends Component
                 <tbody>
                     @foreach ($dailyAttandance as $attendance)
                     <tr wire:key="{{ $attendance->id }}">
+                        {{-- {{    dd($this->weeklyAttandance);}} --}}
                         <td>{{ Carbon::parse($attendance->date)->locale('id')->translatedFormat('d F Y') }}</td>
                         <td>{{ Carbon::parse($attendance->on_duty)->format('H:i') }}</td>
                         <td>{{ Carbon::parse($attendance->off_duty)->format('H:i') }}</td>
